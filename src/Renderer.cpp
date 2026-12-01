@@ -1,5 +1,7 @@
 #include "Renderer.h"
 
+#include <vector>
+
 namespace
 {
     char tileToChar(Tile tile)
@@ -23,9 +25,17 @@ void render(const Game& game, std::ostream& out)
         for (int x = 0; x < map.getWidth(); ++x)
         {
             if (Position{x, y} == playerPos)
+            {    
                 out << "@";
+            }
+            else if (const Monster* monster = game.monsterAt({x, y}))
+            {
+                out << monster->getGlyph();
+            }
             else
+            {
                 out << tileToChar(map.getTile({x, y}));
+            }
         }
         out << '\n';
     }
