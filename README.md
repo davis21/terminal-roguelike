@@ -9,6 +9,9 @@ A turn-based roguelike for the terminal, written in C++20!
 - Grid-based map with walls and floors
 - Player movement with wall collision
 - Single-key controls (no Enter needed)
+- Monsters that chase the player
+- Monsters block movement
+- Text-based level design with MAP::fromLayout
 
 ## Controls
 | Key | Action |
@@ -51,10 +54,11 @@ terminal-roguelike/
 │   ├── Position.h        # Grid coordinates, directions, and the step() helper
 │   ├── Map.h             # Tile grid with bounds and walkability checks
 │   ├── Player.h          # Player state
-│   ├── Game.h            # Owns the map and player; enforces movement rules
+│   ├── Game.h            # Owns the map, player, and monsters; enforces movement rules and turn rules
 │   ├── Input.h           # Translates key presses into game commands
 │   ├── Renderer.h        # Draws the game as text to any output stream
-│   └── Terminal.h        # Platform-specific single-key input
+│   ├── Terminal.h        # Platform-specific single-key input
+│   └── Monster.h         # A monster's position, glyph, and name
 ├── src/                  # Implementation files
 │   ├── main.cpp          # Game loop: draw, read input, update
 │   └── ...               # One .cpp per header above
@@ -65,7 +69,7 @@ terminal-roguelike/
 
 The code is split into three layers:
 
-- **Game logic** (`Position`, `Map`, `Player`, `Game`, `Input`, `Renderer`) is built as a
+- **Game logic** (`Position`, `Map`, `Player`, `Game`, `Input`, `Renderer`, `Monster`) is built as a
   static library, `roguelike_core`. It has no dependency on the terminal: the renderer
   writes to any `std::ostream`, and input is parsed from plain characters. This makes
   every part of it unit-testable.
@@ -78,7 +82,7 @@ Both the game (`roguelike`) and the test suite (`roguelike_tests`) link against
 
 
 ## Roadmap
-- Monsters and turn-based combat
+- Turn-based combat
 - Procedurally generated maps
 - A larger world made of connected areas, with transitions between them
 - Field of view
