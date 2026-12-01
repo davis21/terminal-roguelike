@@ -1,5 +1,8 @@
 #include "Position.h"
 
+#include <optional>
+#include <cmath>
+
 Position step(Position from, Direction dir)
 {
     // Below is the switch that checks what direction as a up, down, left, or right
@@ -20,4 +23,40 @@ Position step(Position from, Direction dir)
     }
 
     return from;
+}
+
+std::optional<Direction> directionToward(Position from, Position to)
+{
+    if (from == to)
+    {
+        return std::nullopt;
+    }
+
+    int dx = to.x - from.x;
+    int dy = to.y - from.y;
+    int xDistance = std::abs(dx);
+    int yDistance = std::abs(dy);
+
+    if (xDistance >= yDistance)
+    {
+        if (dx > 0)
+        {
+            return Direction::Right;
+        }
+        else
+        {
+            return Direction::Left;
+        }
+    }
+    else
+    {
+        if (dy > 0)
+        {
+            return Direction::Down;
+        }
+        else
+        {
+            return Direction::Up;
+        }
+    }
 }
