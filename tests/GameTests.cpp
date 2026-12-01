@@ -187,3 +187,69 @@ TEST_CASE("The player cannot walk into a monster", "[game][monster]")
     REQUIRE_FALSE(moved);
     REQUIRE(game.getPlayer().getPosition() == Position{1, 1});
 }
+
+TEST_CASE("A monster steps toward the player after the player moves", "[game][monster][ai]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(Monster(Position{3, 3}, 'g', "goblin"));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 1)
+
+    // From (3, 3) to (2, 1): 1 left, 2 up. Vertical is farther, so it steps up.
+    REQUIRE(game.getMonsters()[0].getPosition() == Position{3, 2});
+}
+
+TEST_CASE("Monsters do not move when the player bumps into a wall", "[game][monster][ai]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(Monster(Position{3, 3}, 'g', "goblin"));
+
+    bool moved = game.tryToMovePlayer(Direction::Left);   // (0, 1) is a wall
+
+    REQUIRE_FALSE(moved);
+    REQUIRE(game.getMonsters()[0].getPosition() == Position{3, 3});
+}
+
+TEST_CASE("A monster next to the player stays put instead of moving onto them", "[game][monster][ai]")
+{
+    Game game(makeRoomMap(), Position{1, 2});
+    game.addMonster(Monster(Position{3, 2}, 'g', "goblin"));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 2), right next to the goblin
+
+    CHECK(game.getPlayer().getPosition() == Position{2, 2});
+    CHECK(game.getMonsters()[0].getPosition() == Position{3, 2});
+}
+
+TEST_CASE("A monster does not walk through walls", "[game][monster][ai]")
+{
+    Game game(Map::fromLayout({
+        "#######",
+        "#..#..#",
+        "#######",
+    }), Position{1, 1});
+    game.addMonster(Monster(Position{4, 1}, 'g', "goblin"));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 1)
+
+    // The goblin wants to go left, but (3, 1) is a wall.
+    REQUIRE(game.getMonsters()[0].getPosition() == Position{4, 1});
+}
+
+TEST_CASE("Monsters in a line follow each other without sharing a tile", "[game][monster][ai]")
+{
+    Game game(Map::fromLayout({
+        "#######",
+        "#.....#",
+        "#######",
+    }), Position{1, 1});
+    game.addMonster(Monster(Position{4, 1}, 'g', "front goblin"));
+    game.addMonster(Monster(Position{5, 1}, 'g', "back goblin"));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 1)
+
+    // Monsters move in the order they were added. The front goblin moves
+    // first and frees its tile, so the back goblin can step into it.
+    CHECK(game.getMonsters()[0].getPosition() == Position{3, 1});
+    CHECK(game.getMonsters()[1].getPosition() == Position{4, 1});
+}

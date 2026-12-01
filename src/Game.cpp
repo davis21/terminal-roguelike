@@ -29,6 +29,7 @@ bool Game::tryToMovePlayer(Direction dir)
     if (!isBlocked(newPosition))
     {
         player.setPosition(newPosition);
+        takeMonsterTurns();
         return true;
     }
     return false;
@@ -88,4 +89,26 @@ bool Game::isBlocked(Position pos) const
     }
 
     return false;
+}
+
+void Game::takeMonsterTurns()
+{
+    Position playerPosition = player.getPosition();
+
+    for (Monster& monster : monsters)
+    {
+        std::optional<Direction> monsterDirection = directionToward(monster.getPosition(), playerPosition);
+
+        if (!monsterDirection)
+        {
+            continue;
+        }
+
+        Position target = step(monster.getPosition(), *monsterDirection);
+
+        if (!isBlocked(target))
+        {
+            monster.setPosition(target);
+        }
+    }
 }

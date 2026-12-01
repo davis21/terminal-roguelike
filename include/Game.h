@@ -27,4 +27,6 @@ public:
     void addMonster(const Monster& monster);
     const std::vector<Monster>& getMonsters() const;
     const Monster* monsterAt(Position pos) const;
+
+    void takeMonsterTurns();
 };
