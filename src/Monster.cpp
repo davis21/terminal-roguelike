@@ -1,7 +1,7 @@
 #include "Monster.h"
 
 // Initialize constructor using a initializer list
-Monster::Monster(Position start, char glyph, std::string name) : position(start), glyph(glyph), name(std::move(name)) {}
+Monster::Monster(Position start, char glyph, std::string name, Stats startStats) : position(start), glyph(glyph), name(std::move(name)), stats(startStats) {}
 
 Position Monster::getPosition() const
 {
@@ -21,4 +21,19 @@ const std::string& Monster::getName() const
 void Monster::setPosition(Position newPosition)
 {
     position = newPosition;
+}
+
+const Stats& Monster::getStats() const
+{
+    return stats;
+}
+
+bool Monster::isDead() const
+{
+    return stats.isDead();
+}
+
+void Monster::takeDamage(int damageTaken)
+{
+    stats.takeDamage(damageTaken);
 }

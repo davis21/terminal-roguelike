@@ -29,10 +29,10 @@ int main()
 {
     Game game(Map::fromLayout(layout), Position{2, 2});
 
-    game.addMonster(Monster(Position{20, 10}, 'g', "goblin"));
-    game.addMonster(Monster(Position{35, 2},  'g', "goblin"));
-    game.addMonster(Monster(Position{37, 13}, 'g', "goblin"));
-    game.addMonster(Monster(Position{11, 11}, 'o', "orc"));
+    game.addMonster(Monster(Position{20, 10}, 'g', "goblin", Stats(10, 2)));
+    game.addMonster(Monster(Position{35, 2},  'g', "goblin", Stats(10, 2)));
+    game.addMonster(Monster(Position{37, 13}, 'g', "goblin", Stats(10, 2)));
+    game.addMonster(Monster(Position{11, 11}, 'o', "orc", Stats(10, 2)));
     
     std::string message = "Use w/a/s/d to move, q to quit.";
 

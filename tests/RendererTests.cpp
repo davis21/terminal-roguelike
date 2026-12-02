@@ -70,7 +70,7 @@ TEST_CASE("Renderer draws a monster's glyph at its position", "[renderer][monste
         "#...#",
         "#####",
     }), Position{1, 1});
-    game.addMonster(Monster(Position{3, 1}, 'g', "goblin"));
+    game.addMonster(Monster(Position{3, 1}, 'g', "goblin", Stats(10, 2)));
 
     REQUIRE(renderToString(game) ==
         "#####\n"
@@ -86,8 +86,8 @@ TEST_CASE("Renderer draws each monster with its own glyph", "[renderer][monster]
         "#....#",
         "######",
     }), Position{1, 1});
-    game.addMonster(Monster(Position{4, 1}, 'g', "goblin"));
-    game.addMonster(Monster(Position{2, 2}, 'o', "orc"));
+    game.addMonster(Monster(Position{4, 1}, 'g', "goblin", Stats(10, 2)));
+    game.addMonster(Monster(Position{2, 2}, 'o', "orc", Stats(10, 2)));
 
     REQUIRE(renderToString(game) ==
         "######\n"
@@ -105,7 +105,7 @@ TEST_CASE("Renderer shows monsters where they moved to", "[renderer][monster]")
         "#...#",
         "#####",
     }), Position{1, 1});
-    game.addMonster(Monster(Position{3, 3}, 'g', "goblin"));
+    game.addMonster(Monster(Position{3, 3}, 'g', "goblin", Stats(10, 2)));
 
     game.tryToMovePlayer(Direction::Right);   // player -> (2, 1), goblin -> (3, 2)
 

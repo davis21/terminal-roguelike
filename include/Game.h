@@ -17,7 +17,7 @@ private:
     bool isBlocked(Position pos) const;
 
 public:
-    Game(const Map& startMap, Position playerStart);
+    Game(const Map& startMap, Position playerStart, Stats playerStats = Stats(20, 5));
 
     bool tryToMovePlayer(Direction dir);
 

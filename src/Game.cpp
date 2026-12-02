@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-Game::Game(const Map& startMap, Position playerStart) : map(startMap), player(playerStart)
+Game::Game(const Map& startMap, Position playerStart, Stats playerStats) : map(startMap), player(playerStart, playerStats)
 {
     // Check if the start position is inside the map
     if (!map.inBounds(playerStart))
