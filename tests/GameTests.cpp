@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
+#include <string>
+#include <vector>
 
 #include "Game.h"
 #include "Map.h"
@@ -483,4 +485,125 @@ TEST_CASE("The player cannot act after the game is over", "[game][gameover]")
 
     CHECK(result == MoveResult::Blocked);
     CHECK(game.getPlayer().getPosition() == Position{2, 1});
+}
+
+// ---------------------------------------------------------------------------
+// Message log
+// ---------------------------------------------------------------------------
+
+TEST_CASE("A new game has no messages", "[game][messages]")
+{
+    Game game(makeRoomMap(), Position{2, 2});
+
+    REQUIRE(game.getMessages().empty());
+}
+
+TEST_CASE("Moving into an empty tile adds no messages", "[game][messages]")
+{
+    Game game(makeRoomMap(), Position{2, 2});
+
+    game.tryToMovePlayer(Direction::Up);
+
+    REQUIRE(game.getMessages().empty());
+}
+
+TEST_CASE("Bumping into a wall adds a message", "[game][messages]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+
+    game.tryToMovePlayer(Direction::Left);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "You bump into a wall.",
+    });
+}
+
+TEST_CASE("Attacking a monster that survives logs both attacks in order", "[game][messages][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeOrc(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "You hit the orc for 5 damage.",
+        "The orc hits you for 3 damage.",
+    });
+}
+
+TEST_CASE("Killing a monster logs the hit and the death", "[game][messages][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeGoblin(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "You hit the goblin for 5 damage.",
+        "The goblin dies.",
+    });
+}
+
+TEST_CASE("A monster attack after a move is logged", "[game][messages][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 2});
+    game.addMonster(makeGoblin(Position{3, 2}));
+
+    game.tryToMovePlayer(Direction::Right);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "The goblin hits you for 1 damage.",
+    });
+}
+
+TEST_CASE("Several monster attacks are logged in turn order", "[game][messages][combat]")
+{
+    Game game(makeRoomMap(), Position{2, 1});
+    game.addMonster(makeGoblin(Position{1, 2}));
+    game.addMonster(makeOrc(Position{3, 2}));
+
+    game.tryToMovePlayer(Direction::Down);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "The goblin hits you for 1 damage.",
+        "The orc hits you for 3 damage.",
+    });
+}
+
+TEST_CASE("The log only holds the most recent action", "[game][messages]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+
+    game.tryToMovePlayer(Direction::Left);    // bump: one message
+    game.tryToMovePlayer(Direction::Right);   // move: no messages
+
+    REQUIRE(game.getMessages().empty());
+}
+
+TEST_CASE("The player's death is logged after the killing blow", "[game][messages][gameover]")
+{
+    Game game(makeRoomMap(), Position{1, 1}, Stats(3, 5));
+    game.addMonster(makeOrc(Position{3, 1}));
+
+    game.tryToMovePlayer(Direction::Right);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "The orc hits you for 3 damage.",
+        "You die.",
+    });
+}
+
+TEST_CASE("The log is unchanged by input after the game is over", "[game][messages][gameover]")
+{
+    Game game(makeRoomMap(), Position{1, 1}, Stats(3, 5));
+    game.addMonster(makeOrc(Position{3, 1}));
+    game.tryToMovePlayer(Direction::Right);
+    REQUIRE(game.isOver());
+
+    game.tryToMovePlayer(Direction::Down);
+
+    REQUIRE(game.getMessages() == std::vector<std::string>{
+        "The orc hits you for 3 damage.",
+        "You die.",
+    });
 }

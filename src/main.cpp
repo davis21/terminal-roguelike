@@ -53,6 +53,12 @@ int main()
 
         std::cout << "Player Health: " + health + "/" + maxHealth + "\n";
 
+        std::vector<std::string> messages = game.getMessages();
+        for (const std::string& message : messages)
+        {
+            std::cout << message << '\n';
+        }
+
         char key = readKey();
 
         std::optional<Command> cmd = parseCommand(key);
@@ -72,13 +78,10 @@ int main()
             switch (game.tryToMovePlayer(*dir))
             {
                 case MoveResult::Moved:
-                    message = "";
                     break;
                 case MoveResult::Blocked:
-                    message = "Something blocks your way.";
                     break;
                 case MoveResult::Attacked:
-                    message = "You attack and do " + std::to_string(game.getPlayer().getStats().getAttack()) + " !";   // placeholder until step 4
                     break;
             }
         }

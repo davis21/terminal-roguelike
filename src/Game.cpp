@@ -2,6 +2,7 @@
 
 #include <stdexcept>
 #include <vector>
+#include <string>
 
 Game::Game(const Map& startMap, Position playerStart, Stats playerStats) : map(startMap), player(playerStart, playerStats)
 {
@@ -20,10 +21,13 @@ Game::Game(const Map& startMap, Position playerStart, Stats playerStats) : map(s
 
 MoveResult Game::tryToMovePlayer(Direction dir)
 {
-    if (player.isDead())
+    if (isOver())
     {
         return MoveResult::Blocked;
     }
+
+    messages.clear();
+
     // Find where the player currently is
     Position startingPosition = player.getPosition();
 
@@ -35,6 +39,13 @@ MoveResult Game::tryToMovePlayer(Direction dir)
     if (target)
     {
         target->takeDamage(player.getStats().getAttack());
+        messages.push_back("You hit the " + target->getName() + " for " + std::to_string(player.getStats().getAttack()) + " damage.");
+
+        if (target->isDead())
+        {
+            messages.push_back("The " + target->getName() + " dies.");
+        }
+
         removeDeadMonsters();
         takeMonsterTurns();
         return MoveResult::Attacked;
@@ -42,6 +53,7 @@ MoveResult Game::tryToMovePlayer(Direction dir)
 
     if (isBlocked(newPosition))
     {
+        messages.push_back("You bump into a wall.");
         return MoveResult::Blocked;
     }
 
@@ -137,9 +149,17 @@ void Game::takeMonsterTurns()
 
         Position target = step(monster.getPosition(), *monsterDirection);
 
-        if (target == player.getPosition())
+        if (target == playerPosition)
         {
-            player.takeDamage(monster.getStats().getAttack());
+            int damage = monster.getStats().getAttack();
+            player.takeDamage(damage);
+            messages.push_back("The " + monster.getName() + " hits you for " + std::to_string(damage) + " damage.");
+
+            if (player.isDead())
+            {
+                messages.push_back("You die.");
+            }
+            continue;
         }
 
         if (!isBlocked(target))
@@ -156,9 +176,10 @@ void Game::removeDeadMonsters()
 
 bool Game::isOver() const
 {
-    if (player.isDead())
-    {
-        return true;
-    }
-    return false;
+    return player.isDead();
+}
+
+const std::vector<std::string>& Game::getMessages() const
+{
+    return messages;
 }

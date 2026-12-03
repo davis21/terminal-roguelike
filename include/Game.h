@@ -15,6 +15,7 @@ private:
     Map map;
     Player player;
     std::vector<Monster> monsters;
+    std::vector<std::string> messages;
 
     bool isBlocked(Position pos) const;
     Monster* findMonster(Position pos);
@@ -35,4 +36,5 @@ public:
     void takeMonsterTurns();
 
     bool isOver() const;
+    const std::vector<std::string>& getMessages() const;
 };
