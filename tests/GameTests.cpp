@@ -26,6 +26,10 @@ namespace
         return Monster(pos, 'g', "goblin", Stats(3, 1));
     }
     
+    Monster makeOrc(Position pos)
+    {
+        return Monster(pos, 'o', "orc", Stats(3, 1));
+    }
 }
 
 TEST_CASE("The player starts at the given position", "[game]")
@@ -144,7 +148,7 @@ TEST_CASE("monsterAt tells multiple monsters apart", "[game][monster]")
 {
     Game game(makeRoomMap(), Position{1, 1});
     game.addMonster(makeGoblin(Position{3, 1}));
-    game.addMonster(makeGoblin(Position{3, 3}));
+    game.addMonster(makeOrc(Position{3, 3}));
 
     const Monster* goblin = game.monsterAt(Position{3, 1});
     const Monster* orc = game.monsterAt(Position{3, 3});
@@ -152,7 +156,7 @@ TEST_CASE("monsterAt tells multiple monsters apart", "[game][monster]")
     REQUIRE(goblin != nullptr);
     REQUIRE(orc != nullptr);
     CHECK(goblin->getName() == "goblin");
-    //CHECK(orc->getName() == "orc");
+    CHECK(orc->getName() == "orc");
 }
 
 TEST_CASE("addMonster rejects a monster placed in a wall", "[game][monster]")
