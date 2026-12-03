@@ -3,7 +3,7 @@
 A turn-based roguelike for the terminal, written in C++20!
 
 ## What it looks like
-![Image of current state!](image.png)
+![Image of current state!](imagev2.png)
 
 ## Features
 - Grid-based map with walls and floors
