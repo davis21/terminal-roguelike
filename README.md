@@ -3,7 +3,7 @@
 A turn-based roguelike for the terminal, written in C++20!
 
 ## What it looks like
-![Image of current state!](imagev2.png)
+![Image 1 of current state!](imagev3_1.png) ![Image 2 of current state!](imagev3_2.png)
 
 ## Features
 - Grid-based map with walls and floors
@@ -12,6 +12,7 @@ A turn-based roguelike for the terminal, written in C++20!
 - Monsters that chase the player
 - Monsters block movement
 - Text-based level design with MAP::fromLayout
+- Basic combat (monster attacks, health, game over, etc.)
 
 ## Controls
 | Key | Action |
@@ -54,11 +55,12 @@ terminal-roguelike/
 │   ├── Position.h        # Grid coordinates, directions, and the step() helper
 │   ├── Map.h             # Tile grid with bounds and walkability checks
 │   ├── Player.h          # Player state
-│   ├── Game.h            # Owns the map, player, and monsters; enforces movement rules and turn rules
+│   ├── Game.h            # Owns the map, player, and monsters; enforces movement rules and turn rules; Controls combat and messages
 │   ├── Input.h           # Translates key presses into game commands
 │   ├── Renderer.h        # Draws the game as text to any output stream
 │   ├── Terminal.h        # Platform-specific single-key input
-│   └── Monster.h         # A monster's position, glyph, and name
+│   ├── Monster.h         # A monster's position, glyph, and name
+│   └── Stats.h           # Health and attack, with damage rules
 ├── src/                  # Implementation files
 │   ├── main.cpp          # Game loop: draw, read input, update
 │   └── ...               # One .cpp per header above
@@ -82,7 +84,6 @@ Both the game (`roguelike`) and the test suite (`roguelike_tests`) link against
 
 
 ## Roadmap
-- Turn-based combat
 - Procedurally generated maps
 - A larger world made of connected areas, with transitions between them
 - Field of view
