@@ -1,6 +1,7 @@
 #include "Game.h"
 
 #include <stdexcept>
+#include <vector>
 
 Game::Game(const Map& startMap, Position playerStart, Stats playerStats) : map(startMap), player(playerStart, playerStats)
 {
@@ -17,7 +18,7 @@ Game::Game(const Map& startMap, Position playerStart, Stats playerStats) : map(s
     }
 }
 
-bool Game::tryToMovePlayer(Direction dir)
+MoveResult Game::tryToMovePlayer(Direction dir)
 {
     // Find where the player currently is
     Position startingPosition = player.getPosition();
@@ -25,14 +26,24 @@ bool Game::tryToMovePlayer(Direction dir)
     // Work out where they would end up
     Position newPosition = step(startingPosition, dir);
 
-    // Decide if this is allowed
-    if (!isBlocked(newPosition))
+    Monster* target = findMonster(newPosition);
+
+    if (target)
     {
-        player.setPosition(newPosition);
+        target->takeDamage(player.getStats().getAttack());
+        removeDeadMonsters();
         takeMonsterTurns();
-        return true;
+        return MoveResult::Attacked;
     }
-    return false;
+
+    if (isBlocked(newPosition))
+    {
+        return MoveResult::Blocked;
+    }
+
+    player.setPosition(newPosition);
+    takeMonsterTurns();
+    return MoveResult::Moved;
 }
 
 const Map& Game::getMap() const
@@ -62,6 +73,18 @@ const std::vector<Monster>& Game::getMonsters() const
 const Monster* Game::monsterAt(Position pos) const
 {
     for (const Monster& monster : monsters)
+    {
+        if (monster.getPosition() == pos)
+        {
+            return &monster;
+        }
+    }
+    return nullptr;
+}
+
+Monster* Game::findMonster(Position pos)
+{
+    for (Monster& monster : monsters)
     {
         if (monster.getPosition() == pos)
         {
@@ -111,4 +134,9 @@ void Game::takeMonsterTurns()
             monster.setPosition(target);
         }
     }
+}
+
+void Game::removeDeadMonsters()
+{
+    std::erase_if(monsters, [](const Monster& monster) { return monster.isDead(); });
 }

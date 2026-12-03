@@ -45,20 +45,30 @@ int main()
         char key = readKey();
 
         std::optional<Command> cmd = parseCommand(key);
-        if (!cmd) {
+        if (!cmd) 
+        {
             message = "Unknown key.";
             continue;
         }
 
-        if (*cmd == Command::Quit) {
+        if (*cmd == Command::Quit) 
+        {
             break;
         }
 
-        if (std::optional<Direction> dir = toDirection(*cmd)) {
-            if (game.tryToMovePlayer(*dir)) {
-                message = "";
-            } else {
-                message = "You bump into a wall.";
+        if (std::optional<Direction> dir = toDirection(*cmd)) 
+        {
+            switch (game.tryToMovePlayer(*dir))
+            {
+                case MoveResult::Moved:
+                    message = "";
+                    break;
+                case MoveResult::Blocked:
+                    message = "Something blocks your way.";
+                    break;
+                case MoveResult::Attacked:
+                    message = "You attack and do " + std::to_string(game.getPlayer().getStats().getAttack()) + " !";   // placeholder until step 4
+                    break;
             }
         }
     }

@@ -1,6 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
 #include <stdexcept>
+
 #include "Game.h"
+#include "Map.h"
+#include "Monster.h"
+#include "Stats.h"
 
 namespace
 {
@@ -21,69 +25,28 @@ namespace
         return map;
     }
 
+    // 3 HP, 1 attack: dies to a single default player hit (5 attack).
     Monster makeGoblin(Position pos)
     {
         return Monster(pos, 'g', "goblin", Stats(3, 1));
     }
-    
+
+    // 8 HP, 3 attack: survives one default player hit.
     Monster makeOrc(Position pos)
     {
-        return Monster(pos, 'o', "orc", Stats(3, 1));
+        return Monster(pos, 'o', "orc", Stats(8, 3));
     }
 }
+
+// ---------------------------------------------------------------------------
+// Construction
+// ---------------------------------------------------------------------------
 
 TEST_CASE("The player starts at the given position", "[game]")
 {
     Game game(makeRoomMap(), Position{2, 2});
 
     REQUIRE(game.getPlayer().getPosition() == Position{2, 2});
-}
-
-TEST_CASE("Moving into a floor tile succeeds and moves the player", "[game]")
-{
-    Game game(makeRoomMap(), Position{2, 2});
-
-    bool moved = game.tryToMovePlayer(Direction::Up);
-
-    REQUIRE(moved);
-    REQUIRE(game.getPlayer().getPosition() == Position{2, 1});
-}
-
-TEST_CASE("Moving into a wall fails and the player stays put", "[game]")
-{
-    Game game(makeRoomMap(), Position{1, 1});
-
-    bool moved = game.tryToMovePlayer(Direction::Left);   // (0, 1) is a wall
-
-    REQUIRE_FALSE(moved);
-    REQUIRE(game.getPlayer().getPosition() == Position{1, 1});
-}
-
-TEST_CASE("Moving off the edge of the map is blocked", "[game]")
-{
-    // A floor tile on the left edge, so the only thing stopping
-    // the player is the edge of the map itself.
-    Map map(5, 5);
-    map.setFloor({0, 2});
-    map.setFloor({1, 2});
-    Game game(map, Position{0, 2});
-
-    bool moved = game.tryToMovePlayer(Direction::Left);   // (-1, 2) is off the map
-
-    REQUIRE_FALSE(moved);
-    REQUIRE(game.getPlayer().getPosition() == Position{0, 2});
-}
-
-TEST_CASE("Several moves in a row follow the map", "[game]")
-{
-    Game game(makeRoomMap(), Position{1, 1});
-
-    CHECK(game.tryToMovePlayer(Direction::Right));        // (2, 1)
-    CHECK(game.tryToMovePlayer(Direction::Right));        // (3, 1)
-    CHECK_FALSE(game.tryToMovePlayer(Direction::Right));  // (4, 1) is a wall
-    CHECK(game.tryToMovePlayer(Direction::Down));         // (3, 2)
-
-    REQUIRE(game.getPlayer().getPosition() == Position{3, 2});
 }
 
 TEST_CASE("Starting on a wall throws invalid_argument", "[game]")
@@ -105,6 +68,77 @@ TEST_CASE("getMap exposes the map the game was built with", "[game]")
     CHECK_FALSE(game.getMap().isWalkable({0, 0}));
 }
 
+TEST_CASE("A game created without stats gives the player the default stats", "[game][stats]")
+{
+    Game game(makeRoomMap(), Position{2, 2});
+
+    CHECK(game.getPlayer().getStats().getHealth() == 20);
+    CHECK(game.getPlayer().getStats().getAttack() == 5);
+}
+
+TEST_CASE("A game can be created with custom player stats", "[game][stats]")
+{
+    Game game(makeRoomMap(), Position{2, 2}, Stats(50, 10));
+
+    CHECK(game.getPlayer().getStats().getHealth() == 50);
+    CHECK(game.getPlayer().getStats().getAttack() == 10);
+}
+
+// ---------------------------------------------------------------------------
+// Player movement
+// ---------------------------------------------------------------------------
+
+TEST_CASE("Moving into a floor tile returns Moved and moves the player", "[game]")
+{
+    Game game(makeRoomMap(), Position{2, 2});
+
+    MoveResult result = game.tryToMovePlayer(Direction::Up);
+
+    REQUIRE(result == MoveResult::Moved);
+    REQUIRE(game.getPlayer().getPosition() == Position{2, 1});
+}
+
+TEST_CASE("Moving into a wall returns Blocked and the player stays put", "[game]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+
+    MoveResult result = game.tryToMovePlayer(Direction::Left);   // (0, 1) is a wall
+
+    REQUIRE(result == MoveResult::Blocked);
+    REQUIRE(game.getPlayer().getPosition() == Position{1, 1});
+}
+
+TEST_CASE("Moving off the edge of the map returns Blocked", "[game]")
+{
+    // A floor tile on the left edge, so the only thing stopping
+    // the player is the edge of the map itself.
+    Map map(5, 5);
+    map.setFloor({0, 2});
+    map.setFloor({1, 2});
+    Game game(map, Position{0, 2});
+
+    MoveResult result = game.tryToMovePlayer(Direction::Left);   // (-1, 2) is off the map
+
+    REQUIRE(result == MoveResult::Blocked);
+    REQUIRE(game.getPlayer().getPosition() == Position{0, 2});
+}
+
+TEST_CASE("Several moves in a row follow the map", "[game]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+
+    CHECK(game.tryToMovePlayer(Direction::Right) == MoveResult::Moved);     // (2, 1)
+    CHECK(game.tryToMovePlayer(Direction::Right) == MoveResult::Moved);     // (3, 1)
+    CHECK(game.tryToMovePlayer(Direction::Right) == MoveResult::Blocked);   // (4, 1) is a wall
+    CHECK(game.tryToMovePlayer(Direction::Down) == MoveResult::Moved);      // (3, 2)
+
+    REQUIRE(game.getPlayer().getPosition() == Position{3, 2});
+}
+
+// ---------------------------------------------------------------------------
+// Adding and finding monsters
+// ---------------------------------------------------------------------------
+
 TEST_CASE("A new game has no monsters", "[game][monster]")
 {
     Game game(makeRoomMap(), Position{2, 2});
@@ -121,6 +155,18 @@ TEST_CASE("addMonster adds the monster to the game", "[game][monster]")
     REQUIRE(game.getMonsters().size() == 1);
     CHECK(game.getMonsters()[0].getName() == "goblin");
     CHECK(game.getMonsters()[0].getPosition() == Position{3, 3});
+}
+
+TEST_CASE("Monsters added to the game keep their stats", "[game][monster][stats]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeOrc(Position{3, 3}));
+
+    const Monster* orc = game.monsterAt(Position{3, 3});
+
+    REQUIRE(orc != nullptr);
+    CHECK(orc->getStats().getHealth() == 8);
+    CHECK(orc->getStats().getAttack() == 3);
 }
 
 TEST_CASE("monsterAt finds a monster at its position", "[game][monster]")
@@ -163,8 +209,7 @@ TEST_CASE("addMonster rejects a monster placed in a wall", "[game][monster]")
 {
     Game game(makeRoomMap(), Position{1, 1});
 
-    REQUIRE_THROWS_AS(game.addMonster(makeGoblin(Position{0, 0})),
-                      std::invalid_argument);
+    REQUIRE_THROWS_AS(game.addMonster(makeGoblin(Position{0, 0})), std::invalid_argument);
     CHECK(game.getMonsters().empty());
 }
 
@@ -172,8 +217,7 @@ TEST_CASE("addMonster rejects a monster placed on the player", "[game][monster]"
 {
     Game game(makeRoomMap(), Position{2, 2});
 
-    REQUIRE_THROWS_AS(game.addMonster(makeGoblin(Position{2, 2})),
-                      std::invalid_argument);
+    REQUIRE_THROWS_AS(game.addMonster(makeGoblin(Position{2, 2})), std::invalid_argument);
     CHECK(game.getMonsters().empty());
 }
 
@@ -182,21 +226,13 @@ TEST_CASE("addMonster rejects a monster placed on another monster", "[game][mons
     Game game(makeRoomMap(), Position{1, 1});
     game.addMonster(makeGoblin(Position{3, 3}));
 
-    REQUIRE_THROWS_AS(game.addMonster(makeGoblin(Position{3, 3})),
-                      std::invalid_argument);
+    REQUIRE_THROWS_AS(game.addMonster(makeOrc(Position{3, 3})), std::invalid_argument);
     CHECK(game.getMonsters().size() == 1);
 }
 
-TEST_CASE("The player cannot walk into a monster", "[game][monster]")
-{
-    Game game(makeRoomMap(), Position{1, 1});
-    game.addMonster(makeGoblin(Position{2, 1}));
-
-    bool moved = game.tryToMovePlayer(Direction::Right);   // (2, 1) has the goblin
-
-    REQUIRE_FALSE(moved);
-    REQUIRE(game.getPlayer().getPosition() == Position{1, 1});
-}
+// ---------------------------------------------------------------------------
+// Monster turns (AI)
+// ---------------------------------------------------------------------------
 
 TEST_CASE("A monster steps toward the player after the player moves", "[game][monster][ai]")
 {
@@ -214,9 +250,9 @@ TEST_CASE("Monsters do not move when the player bumps into a wall", "[game][mons
     Game game(makeRoomMap(), Position{1, 1});
     game.addMonster(makeGoblin(Position{3, 3}));
 
-    bool moved = game.tryToMovePlayer(Direction::Left);   // (0, 1) is a wall
+    MoveResult result = game.tryToMovePlayer(Direction::Left);   // (0, 1) is a wall
 
-    REQUIRE_FALSE(moved);
+    REQUIRE(result == MoveResult::Blocked);
     REQUIRE(game.getMonsters()[0].getPosition() == Position{3, 3});
 }
 
@@ -253,8 +289,8 @@ TEST_CASE("Monsters in a line follow each other without sharing a tile", "[game]
         "#.....#",
         "#######",
     }), Position{1, 1});
-    game.addMonster(makeGoblin(Position{4, 1}));
-    game.addMonster(makeGoblin(Position{5, 1}));
+    game.addMonster(Monster(Position{4, 1}, 'g', "front goblin", Stats(3, 1)));
+    game.addMonster(Monster(Position{5, 1}, 'g', "back goblin", Stats(3, 1)));
 
     game.tryToMovePlayer(Direction::Right);   // player -> (2, 1)
 
@@ -264,30 +300,95 @@ TEST_CASE("Monsters in a line follow each other without sharing a tile", "[game]
     CHECK(game.getMonsters()[1].getPosition() == Position{4, 1});
 }
 
-TEST_CASE("A game created without stats gives the player the default stats", "[game][stats]")
-{
-    Game game(makeRoomMap(), Position{2, 2});
+// ---------------------------------------------------------------------------
+// Combat: the player attacks
+// ---------------------------------------------------------------------------
 
-    CHECK(game.getPlayer().getStats().getHealth() == 20);
-    CHECK(game.getPlayer().getStats().getAttack() == 5);
-}
-
-TEST_CASE("A game can be created with custom player stats", "[game][stats]")
-{
-    Game game(makeRoomMap(), Position{2, 2}, Stats(50, 10));
-
-    CHECK(game.getPlayer().getStats().getHealth() == 50);
-    CHECK(game.getPlayer().getStats().getAttack() == 10);
-}
-
-TEST_CASE("Monsters added to the game keep their stats", "[game][stats]")
+TEST_CASE("Walking into a monster attacks it instead of moving", "[game][combat]")
 {
     Game game(makeRoomMap(), Position{1, 1});
-    game.addMonster(Monster(Position{3, 3}, 'o', "orc", Stats(8, 3)));
+    game.addMonster(makeOrc(Position{2, 1}));
 
-    const Monster* orc = game.monsterAt(Position{3, 3});
+    MoveResult result = game.tryToMovePlayer(Direction::Right);
 
+    REQUIRE(result == MoveResult::Attacked);
+    CHECK(game.getPlayer().getPosition() == Position{1, 1});
+
+    const Monster* orc = game.monsterAt(Position{2, 1});
     REQUIRE(orc != nullptr);
-    CHECK(orc->getStats().getHealth() == 8);
-    CHECK(orc->getStats().getAttack() == 3);
+    CHECK(orc->getStats().getHealth() == 3);   // 8 - 5
+}
+
+TEST_CASE("Damage uses the player's attack stat", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1}, Stats(20, 1));
+    game.addMonster(makeGoblin(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);
+
+    const Monster* goblin = game.monsterAt(Position{2, 1});
+    REQUIRE(goblin != nullptr);
+    CHECK(goblin->getStats().getHealth() == 2);   // 3 - 1
+}
+
+TEST_CASE("A monster killed by the player is removed from the game", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeGoblin(Position{2, 1}));   // 3 HP, player hits for 5
+
+    MoveResult result = game.tryToMovePlayer(Direction::Right);
+
+    CHECK(result == MoveResult::Attacked);
+    CHECK(game.getMonsters().empty());
+    CHECK(game.monsterAt(Position{2, 1}) == nullptr);
+}
+
+TEST_CASE("The player can walk into the tile after killing its monster", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeGoblin(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);                         // kills the goblin
+    MoveResult result = game.tryToMovePlayer(Direction::Right);     // now an empty floor
+
+    CHECK(result == MoveResult::Moved);
+    CHECK(game.getPlayer().getPosition() == Position{2, 1});
+}
+
+TEST_CASE("A tougher monster takes several hits to kill", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeOrc(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);   // 8 -> 3
+    REQUIRE(game.getMonsters().size() == 1);
+
+    game.tryToMovePlayer(Direction::Right);   // 3 -> 0, removed
+    CHECK(game.getMonsters().empty());
+}
+
+TEST_CASE("Only the dead monster is removed", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeGoblin(Position{2, 1}));   // will die
+    game.addMonster(makeOrc(Position{3, 3}));
+
+    game.tryToMovePlayer(Direction::Right);
+
+    REQUIRE(game.getMonsters().size() == 1);
+    CHECK(game.getMonsters()[0].getName() == "orc");
+}
+
+TEST_CASE("Attacking uses a turn, so other monsters move", "[game][combat][ai]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeOrc(Position{2, 1}));      // survives the hit
+    game.addMonster(makeGoblin(Position{3, 3}));
+
+    game.tryToMovePlayer(Direction::Right);        // attack the orc
+
+    // Goblin at (3, 3) heading for (1, 1): 2 left, 2 up, a tie, so it goes left.
+    const Monster* goblin = game.monsterAt(Position{2, 3});
+    REQUIRE(goblin != nullptr);
+    CHECK(goblin->getName() == "goblin");
 }

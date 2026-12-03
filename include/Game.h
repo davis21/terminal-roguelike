@@ -7,6 +7,8 @@
 
 #include <vector>
 
+enum class MoveResult { Moved, Blocked, Attacked };
+
 class Game
 {
 private:
@@ -15,11 +17,13 @@ private:
     std::vector<Monster> monsters;
 
     bool isBlocked(Position pos) const;
+    Monster* findMonster(Position pos);
+    void removeDeadMonsters();
 
 public:
     Game(const Map& startMap, Position playerStart, Stats playerStats = Stats(20, 5));
 
-    bool tryToMovePlayer(Direction dir);
+    MoveResult tryToMovePlayer(Direction dir);
 
     const Map& getMap() const;
     const Player& getPlayer() const;
