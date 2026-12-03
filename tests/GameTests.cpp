@@ -256,17 +256,6 @@ TEST_CASE("Monsters do not move when the player bumps into a wall", "[game][mons
     REQUIRE(game.getMonsters()[0].getPosition() == Position{3, 3});
 }
 
-TEST_CASE("A monster next to the player stays put instead of moving onto them", "[game][monster][ai]")
-{
-    Game game(makeRoomMap(), Position{1, 2});
-    game.addMonster(makeGoblin(Position{3, 2}));
-
-    game.tryToMovePlayer(Direction::Right);   // player -> (2, 2), right next to the goblin
-
-    CHECK(game.getPlayer().getPosition() == Position{2, 2});
-    CHECK(game.getMonsters()[0].getPosition() == Position{3, 2});
-}
-
 TEST_CASE("A monster does not walk through walls", "[game][monster][ai]")
 {
     Game game(Map::fromLayout({
@@ -391,4 +380,107 @@ TEST_CASE("Attacking uses a turn, so other monsters move", "[game][combat][ai]")
     const Monster* goblin = game.monsterAt(Position{2, 3});
     REQUIRE(goblin != nullptr);
     CHECK(goblin->getName() == "goblin");
+}
+
+// ---------------------------------------------------------------------------
+// Combat: monsters attack
+// ---------------------------------------------------------------------------
+
+TEST_CASE("A monster next to the player attacks instead of moving", "[game][combat][ai]")
+{
+    Game game(makeRoomMap(), Position{1, 2});
+    game.addMonster(makeGoblin(Position{3, 2}));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 2), next to the goblin
+
+    CHECK(game.getPlayer().getStats().getHealth() == 19);   // 20 - 1
+    CHECK(game.getMonsters()[0].getPosition() == Position{3, 2});
+}
+
+TEST_CASE("Monster damage uses the monster's attack stat", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 2});
+    game.addMonster(makeOrc(Position{3, 2}));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 2)
+
+    REQUIRE(game.getPlayer().getStats().getHealth() == 17);   // 20 - 3
+}
+
+TEST_CASE("Every monster next to the player attacks", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{2, 1});
+    game.addMonster(makeGoblin(Position{1, 2}));
+    game.addMonster(makeOrc(Position{3, 2}));
+
+    game.tryToMovePlayer(Direction::Down);    // player -> (2, 2), between both
+
+    REQUIRE(game.getPlayer().getStats().getHealth() == 16);   // 20 - 1 - 3
+}
+
+TEST_CASE("A monster that survives the player's attack hits back", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeOrc(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);   // orc 8 -> 3, then the orc attacks
+
+    REQUIRE(game.getPlayer().getStats().getHealth() == 17);   // 20 - 3
+}
+
+TEST_CASE("A monster killed by the player does not attack", "[game][combat]")
+{
+    Game game(makeRoomMap(), Position{1, 1});
+    game.addMonster(makeGoblin(Position{2, 1}));
+
+    game.tryToMovePlayer(Direction::Right);   // kills the goblin
+
+    REQUIRE(game.getPlayer().getStats().getHealth() == 20);
+}
+
+// ---------------------------------------------------------------------------
+// Game over
+// ---------------------------------------------------------------------------
+
+TEST_CASE("A new game is not over", "[game][gameover]")
+{
+    Game game(makeRoomMap(), Position{2, 2});
+
+    REQUIRE_FALSE(game.isOver());
+}
+
+TEST_CASE("The game is over when the player dies", "[game][gameover]")
+{
+    Game game(makeRoomMap(), Position{1, 1}, Stats(3, 5));
+    game.addMonster(makeOrc(Position{3, 1}));
+
+    game.tryToMovePlayer(Direction::Right);   // player -> (2, 1), orc hits for 3
+
+    CHECK(game.getPlayer().getStats().getHealth() == 0);
+    CHECK(game.isOver());
+}
+
+TEST_CASE("Monsters stop acting once the player is dead", "[game][gameover][ai]")
+{
+    Game game(makeRoomMap(), Position{2, 1}, Stats(1, 5));
+    game.addMonster(makeGoblin(Position{1, 2}));   // acts first, kills the player
+    game.addMonster(makeGoblin(Position{3, 3}));   // would step left if it got a turn
+
+    game.tryToMovePlayer(Direction::Down);         // player -> (2, 2)
+
+    REQUIRE(game.isOver());
+    CHECK(game.getMonsters()[1].getPosition() == Position{3, 3});
+}
+
+TEST_CASE("The player cannot act after the game is over", "[game][gameover]")
+{
+    Game game(makeRoomMap(), Position{1, 1}, Stats(3, 5));
+    game.addMonster(makeOrc(Position{3, 1}));
+    game.tryToMovePlayer(Direction::Right);        // player dies at (2, 1)
+    REQUIRE(game.isOver());
+
+    MoveResult result = game.tryToMovePlayer(Direction::Down);
+
+    CHECK(result == MoveResult::Blocked);
+    CHECK(game.getPlayer().getPosition() == Position{2, 1});
 }

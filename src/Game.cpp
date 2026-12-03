@@ -20,6 +20,10 @@ Game::Game(const Map& startMap, Position playerStart, Stats playerStats) : map(s
 
 MoveResult Game::tryToMovePlayer(Direction dir)
 {
+    if (player.isDead())
+    {
+        return MoveResult::Blocked;
+    }
     // Find where the player currently is
     Position startingPosition = player.getPosition();
 
@@ -120,6 +124,10 @@ void Game::takeMonsterTurns()
 
     for (Monster& monster : monsters)
     {
+        if (isOver())
+        {
+            break;
+        }
         std::optional<Direction> monsterDirection = directionToward(monster.getPosition(), playerPosition);
 
         if (!monsterDirection)
@@ -128,6 +136,11 @@ void Game::takeMonsterTurns()
         }
 
         Position target = step(monster.getPosition(), *monsterDirection);
+
+        if (target == player.getPosition())
+        {
+            player.takeDamage(monster.getStats().getAttack());
+        }
 
         if (!isBlocked(target))
         {
@@ -139,4 +152,13 @@ void Game::takeMonsterTurns()
 void Game::removeDeadMonsters()
 {
     std::erase_if(monsters, [](const Monster& monster) { return monster.isDead(); });
+}
+
+bool Game::isOver() const
+{
+    if (player.isDead())
+    {
+        return true;
+    }
+    return false;
 }

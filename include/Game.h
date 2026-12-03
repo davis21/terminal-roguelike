@@ -33,4 +33,6 @@ public:
     const Monster* monsterAt(Position pos) const;
 
     void takeMonsterTurns();
+
+    bool isOver() const;
 };
